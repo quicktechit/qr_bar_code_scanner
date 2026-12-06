@@ -3,7 +3,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/quick_tech_app_theme.dart';
+import '../../providers/quick_tech_auth_provider.dart';
 import '../../providers/quick_tech_core_providers.dart';
+import '../auth/quick_tech_auth_screen.dart';
 import '../../providers/quick_tech_settings_provider.dart';
 import '../../widgets/quick_tech_common.dart';
 import '../premium/quick_tech_premium_sheet.dart';
@@ -16,6 +18,7 @@ class SettingsScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final st = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
+    final auth = ref.watch(authProvider);
 
     Widget group(List<Widget> rows) => Container(
           decoration: BoxDecoration(
@@ -74,6 +77,41 @@ class SettingsScreen extends ConsumerWidget {
           ]),
         );
 
+    Future<void> confirmDelete() async {
+      final ctrl = TextEditingController();
+      final pw = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.t('delete_account')),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(s.t('delete_account_msg'), style: const TextStyle(fontSize: 12.5)),
+            const SizedBox(height: 12),
+            TextField(controller: ctrl, obscureText: true, decoration: InputDecoration(labelText: s.t('password'))),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('cancel'))),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text),
+              child: Text(s.t('delete'), style: const TextStyle(color: AppColors.rose)),
+            ),
+          ],
+        ),
+      );
+      ctrl.dispose();
+      if (pw == null || pw.isEmpty) return;
+      final ok = await ref.read(authProvider.notifier).deleteAccount(pw);
+      if (!context.mounted) return;
+      showToast(context, ok ? s.t('account_deleted') : (ref.read(authProvider).error ?? ''),
+          type: ok ? ToastType.success : ToastType.error);
+    }
+
+    Future<void> syncNow() async {
+      final ok = await ref.read(authProvider.notifier).syncNow();
+      if (!context.mounted) return;
+      showToast(context, ok ? s.t('synced') : (ref.read(authProvider).error ?? ''),
+          type: ok ? ToastType.success : ToastType.error);
+    }
+
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -112,6 +150,30 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
+
+          Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: SectionLabel(s.t('account_section'))),
+          if (!auth.signedIn)
+            group([
+              nav(s.t('sign_in'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthScreen()))),
+              nav(s.t('sign_up'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthScreen(startAsRegister: true)))),
+            ])
+          else
+            group([
+              row(Icons.account_circle, AppColors.indigo, auth.user!.displayName,
+                  Text(auth.user!.email, style: TextStyle(fontSize: 11, color: context.muted))),
+              row(Icons.sync, AppColors.emerald, s.t('sync_now'),
+                  auth.busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.chevron_right, size: 18, color: context.muted),
+                  onTap: auth.busy ? null : syncNow),
+              nav(s.t('sign_out'), () => ref.read(authProvider.notifier).logout()),
+              row(Icons.delete_forever, AppColors.rose, s.t('delete_account'), const SizedBox.shrink(), onTap: auth.busy ? null : confirmDelete),
+            ]),
+          if (auth.signedIn)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+              child: Text(s.t('wifi_not_synced'), style: TextStyle(fontSize: 10.5, color: context.muted)),
+            ),
+          const SizedBox(height: 18),
 
           Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: SectionLabel(s.t('pref_section'))),
           group([

@@ -2,7 +2,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/legacy.dart';
 
 import '../core/analytics/quick_tech_analytics_service.dart';
-import '../core/l10n/quick_tech_app_strings.dart';
+import '../core/translate/quick_tech_app_strings.dart';
 import '../data/local/quick_tech_local_store.dart';
 import 'quick_tech_settings_provider.dart';
 
