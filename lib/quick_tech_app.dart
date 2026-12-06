@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import 'core/theme/app_theme.dart';
-import 'features/splash/splash_screen.dart';
-import 'providers/settings_provider.dart';
+import 'core/theme/quick_tech_app_theme.dart';
+import 'features/splash/quick_tech_splash_screen.dart';
+import 'providers/quick_tech_settings_provider.dart';
 
 class QuickQrApp extends ConsumerWidget {
   const QuickQrApp({super.key});

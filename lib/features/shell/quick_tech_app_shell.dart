@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../providers/core_providers.dart';
-import '../create/create_screen.dart';
-import '../history/history_screen.dart';
-import '../home/home_screen.dart';
-import '../scan/scan_screen.dart';
-import '../settings/settings_screen.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../create/quick_tech_create_screen.dart';
+import '../history/quick_tech_history_screen.dart';
+import '../home/quick_tech_home_screen.dart';
+import '../scan/quick_tech_scan_screen.dart';
+import '../settings/quick_tech_settings_screen.dart';
 
 /// Hosts the 5 tabs + the floating frosted-glass dock with the centre Scan button.
 class AppShell extends ConsumerWidget {

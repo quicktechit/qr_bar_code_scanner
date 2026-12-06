@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/utils/qr_type_meta.dart';
-import '../../providers/core_providers.dart';
-import 'create_flow.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../core/utils/quick_tech_qr_type_meta.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import 'quick_tech_create_flow.dart';
 
 /// Step 1 of Create: pick one of the 10 offline QR types.
 class CreateScreen extends ConsumerWidget {

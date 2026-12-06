@@ -2,10 +2,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lottie/lottie.dart';
-import 'package:quick_qr_scanner/features/shell/app_shell.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../providers/core_providers.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../shell/quick_tech_app_shell.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});

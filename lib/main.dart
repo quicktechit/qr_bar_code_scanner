@@ -2,10 +2,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'app.dart';
-import 'core/analytics/analytics_service.dart';
-import 'data/local/local_store.dart';
-import 'providers/core_providers.dart';
+import 'quick_tech_app.dart';
+import 'core/analytics/quick_tech_analytics_service.dart';
+import 'data/local/quick_tech_local_store.dart';
+import 'providers/quick_tech_core_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

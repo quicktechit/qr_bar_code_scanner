@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../data/models/qr_record.dart';
-import '../../providers/core_providers.dart';
-import '../../providers/settings_provider.dart';
-import '../../widgets/common.dart';
+import '../../data/models/quick_tech_qr_record.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_settings_provider.dart';
+import '../../widgets/quick_tech_common.dart';
 
 Future<void> copyToClipboard(BuildContext context, WidgetRef ref, String text) async {
   await Clipboard.setData(ClipboardData(text: text));

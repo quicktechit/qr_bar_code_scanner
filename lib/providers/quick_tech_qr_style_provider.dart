@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../core/utils/contrast.dart';
-import '../data/models/qr_record.dart';
+import '../core/utils/quick_tech_contrast.dart';
+import '../data/models/quick_tech_qr_record.dart';
 
 /// Live customization state for the QR currently being edited.
 final qrStyleProvider = NotifierProvider<QrStyleNotifier, QrStyle>(QrStyleNotifier.new);

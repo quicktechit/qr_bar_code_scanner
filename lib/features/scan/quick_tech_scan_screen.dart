@@ -4,16 +4,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/utils/actions.dart';
-import '../../core/utils/qr_parser.dart';
-import '../../data/local/local_store.dart';
-import '../../data/models/qr_record.dart';
-import '../../providers/core_providers.dart';
-import '../../providers/history_provider.dart';
-import '../../providers/settings_provider.dart';
-import '../../widgets/common.dart';
-import 'scan_result_sheet.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../core/utils/quick_tech_actions.dart';
+import '../../core/utils/quick_tech_qr_parser.dart';
+import '../../data/local/quick_tech_local_store.dart';
+import '../../data/models/quick_tech_qr_record.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_history_provider.dart';
+import '../../providers/quick_tech_settings_provider.dart';
+import '../../widgets/quick_tech_common.dart';
+import 'quick_tech_scan_result_sheet.dart';
 
 /// Human label for 1-D / non-QR symbologies. Returns null for QR codes.
 String? _barcodeLabel(BarcodeFormat f) {

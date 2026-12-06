@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import '../data/models/qr_record.dart';
+import '../data/models/quick_tech_qr_record.dart';
 
 class StyledQr extends StatelessWidget {
   const StyledQr({super.key, required this.data, required this.style, this.size = 200});

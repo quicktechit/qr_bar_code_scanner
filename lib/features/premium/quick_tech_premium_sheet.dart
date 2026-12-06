@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../providers/core_providers.dart';
-import '../../providers/settings_provider.dart';
-import '../../widgets/common.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_settings_provider.dart';
+import '../../widgets/quick_tech_common.dart';
 
 /// Pro paywall bottom sheet.
 ///

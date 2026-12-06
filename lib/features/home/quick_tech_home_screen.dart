@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/utils/actions.dart';
-import '../../core/utils/qr_type_meta.dart';
-import '../../data/models/qr_record.dart';
-import '../../providers/core_providers.dart';
-import '../../providers/history_provider.dart';
-import '../../providers/settings_provider.dart';
-import '../../widgets/common.dart';
-import '../create/create_flow.dart';
-import '../premium/premium_sheet.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../core/utils/quick_tech_actions.dart';
+import '../../core/utils/quick_tech_qr_type_meta.dart';
+import '../../data/models/quick_tech_qr_record.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_history_provider.dart';
+import '../../providers/quick_tech_settings_provider.dart';
+import '../../widgets/quick_tech_common.dart';
+import '../create/quick_tech_create_flow.dart';
+import '../premium/quick_tech_premium_sheet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -195,12 +195,12 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(width: 10),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.indigo,
+                      backgroundColor: AppColors.violet,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                     onPressed: () => showPremiumSheet(context, ref),
-                    child: Text(s.t('pro_badge'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    child: Text(s.t('pro_badge'), style:  const TextStyle(fontSize: 11, fontWeight: FontWeight.w800,color: AppColors.amber)),
                   ),
                 ],
               ),

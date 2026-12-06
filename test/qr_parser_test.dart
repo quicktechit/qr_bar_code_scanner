@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quick_qr_scanner/core/utils/qr_parser.dart';
-import 'package:quick_qr_scanner/data/models/qr_record.dart';
+import 'package:quick_qr_scanner/core/utils/quick_tech_qr_parser.dart';
+import 'package:quick_qr_scanner/data/models/quick_tech_qr_record.dart';
 
 void main() {
   test('parses a WiFi payload with escaped characters', () {

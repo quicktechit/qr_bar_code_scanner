@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-import '../models/qr_record.dart';
+import '../models/quick_tech_qr_record.dart';
 
 enum Bucket { scanned, generated }
 

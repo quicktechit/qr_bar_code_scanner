@@ -2,16 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/utils/qr_parser.dart';
-import '../../core/utils/qr_type_meta.dart';
-import '../../data/local/local_store.dart';
-import '../../data/models/qr_record.dart';
-import '../../providers/core_providers.dart';
-import '../../providers/history_provider.dart';
-import '../../providers/qr_style_provider.dart';
-import '../../widgets/common.dart';
-import 'qr_preview_screen.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../core/utils/quick_tech_qr_parser.dart';
+import '../../core/utils/quick_tech_qr_type_meta.dart';
+import '../../data/local/quick_tech_local_store.dart';
+import '../../data/models/quick_tech_qr_record.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_history_provider.dart';
+import '../../providers/quick_tech_qr_style_provider.dart';
+import '../../widgets/quick_tech_common.dart';
+import 'quick_tech_qr_preview_screen.dart';
 
 void openCreateForm(BuildContext context, QrType type) {
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => CreateFormScreen(type: type)));

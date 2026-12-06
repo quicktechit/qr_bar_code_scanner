@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../data/local/local_store.dart';
-import '../data/models/qr_record.dart';
-import 'core_providers.dart';
+import '../data/local/quick_tech_local_store.dart';
+import '../data/models/quick_tech_qr_record.dart';
+import 'quick_tech_core_providers.dart';
 
 @immutable
 class HistoryState {

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme/app_theme.dart';
-import '../core/utils/qr_type_meta.dart';
-import '../data/models/qr_record.dart';
+import '../core/theme/quick_tech_app_theme.dart';
+import '../core/utils/quick_tech_qr_type_meta.dart';
+import '../data/models/quick_tech_qr_record.dart';
 
 enum ToastType { success, error, info }
 

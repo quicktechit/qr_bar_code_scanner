@@ -1,6 +1,6 @@
 import 'package:uuid/uuid.dart';
 
-import '../../data/models/qr_record.dart';
+import '../../data/models/quick_tech_qr_record.dart';
 
 const _uuid = Uuid();
 

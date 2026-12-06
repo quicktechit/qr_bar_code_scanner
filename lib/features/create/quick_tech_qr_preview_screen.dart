@@ -10,15 +10,15 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../data/models/qr_record.dart';
-import '../../providers/core_providers.dart';
-import '../../providers/history_provider.dart';
-import '../../providers/qr_style_provider.dart';
-import '../../providers/settings_provider.dart';
-import '../../widgets/common.dart';
-import '../../widgets/styled_qr.dart';
-import '../premium/premium_sheet.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../data/models/quick_tech_qr_record.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_history_provider.dart';
+import '../../providers/quick_tech_qr_style_provider.dart';
+import '../../providers/quick_tech_settings_provider.dart';
+import '../../widgets/quick_tech_common.dart';
+import '../../widgets/quick_tech_styled_qr.dart';
+import '../premium/quick_tech_premium_sheet.dart';
 
 const _fgSwatches = [
   0xFF0F172A,

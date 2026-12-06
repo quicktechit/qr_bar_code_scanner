@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import '../data/models/qr_record.dart';
-import 'core_providers.dart';
+import '../data/models/quick_tech_qr_record.dart';
+import 'quick_tech_core_providers.dart';
 
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
 

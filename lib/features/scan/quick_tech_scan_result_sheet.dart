@@ -4,15 +4,15 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/utils/actions.dart';
-import '../../core/utils/qr_parser.dart';
-import '../../core/utils/qr_type_meta.dart';
-import '../../data/local/local_store.dart';
-import '../../data/models/qr_record.dart';
-import '../../providers/core_providers.dart';
-import '../../providers/history_provider.dart';
-import '../../widgets/common.dart';
+import '../../core/theme/quick_tech_app_theme.dart';
+import '../../core/utils/quick_tech_actions.dart';
+import '../../core/utils/quick_tech_qr_parser.dart';
+import '../../core/utils/quick_tech_qr_type_meta.dart';
+import '../../data/local/quick_tech_local_store.dart';
+import '../../data/models/quick_tech_qr_record.dart';
+import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_history_provider.dart';
+import '../../widgets/quick_tech_common.dart';
 
 Future<void> showScanResultSheet(BuildContext context, QrRecord record) {
   return showAppSheet(context, (_) => _ResultBody(record: record));
