@@ -1,0 +1,166 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../providers/core_providers.dart';
+import '../../providers/settings_provider.dart';
+import '../../widgets/common.dart';
+import '../premium/premium_sheet.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final st = ref.watch(settingsProvider);
+    final n = ref.read(settingsProvider.notifier);
+
+    Widget group(List<Widget> rows) => Container(
+          decoration: BoxDecoration(
+            color: context.cardColor,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: context.borderColor),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                rows[i],
+                if (i != rows.length - 1) Divider(height: 1, color: context.borderColor),
+              ],
+            ],
+          ),
+        );
+
+    Widget row(IconData? icon, Color color, String title, Widget trailing, {VoidCallback? onTap}) => InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(children: [
+              if (icon != null) ...[Icon(icon, size: 18, color: color), const SizedBox(width: 12)],
+              Expanded(child: Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+              trailing,
+            ]),
+          ),
+        );
+
+    Widget pill(String text) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(color: context.chipColor, borderRadius: BorderRadius.circular(12)),
+          child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        );
+
+    Widget toggle(bool value, ValueChanged<bool> onChanged) =>
+        Switch.adaptive(value: value, activeThumbColor: AppColors.emerald, onChanged: onChanged);
+
+    Widget nav(String title, VoidCallback onTap, {String? trailing}) => row(
+          null,
+          Colors.transparent,
+          title,
+          trailing != null ? Text(trailing, style: TextStyle(fontSize: 11, color: context.muted)) : Icon(Icons.chevron_right, size: 18, color: context.muted),
+          onTap: onTap,
+        );
+
+    void info(String title, String body) => showAppSheet(
+          context,
+          (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Text(body, style: TextStyle(fontSize: 12.5, height: 1.5, color: ctx.muted)),
+            const SizedBox(height: 16),
+            SoftButton(label: 'Close', onPressed: () => Navigator.pop(ctx)),
+          ]),
+        );
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 130),
+        children: [
+          Text(s.t('settings_title'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 16),
+
+          // Pro banner
+          GestureDetector(
+            onTap: () => showPremiumSheet(context, ref),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: AppColors.scanGradient,
+                boxShadow: [BoxShadow(color: AppColors.indigo.withValues(alpha:0.25), blurRadius: 18, offset: const Offset(0, 8))],
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      const Icon(Icons.workspace_premium, color: Color(0xFFFCD34D), size: 18),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(st.isPro ? 'Quick QR Pro Active' : s.t('go_pro_title'),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                      ),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text(s.t('go_pro_sub'), style: TextStyle(color: Colors.white.withValues(alpha:0.88), fontSize: 11)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: SectionLabel(s.t('pref_section'))),
+          group([
+            row(Icons.brightness_6, AppColors.emerald, s.t('pref_theme'), pill(st.darkMode ? 'Dark' : 'Light'), onTap: n.toggleTheme),
+            row(Icons.translate, AppColors.indigo, s.t('pref_lang'), pill(st.lang == 'en' ? 'English' : 'বাংলা'), onTap: n.toggleLanguage),
+            row(Icons.vibration, AppColors.teal, s.t('pref_vibrate'), toggle(st.vibrate, n.setVibrate)),
+            row(Icons.volume_up, const Color(0xFF0EA5E9), s.t('pref_beep'), toggle(st.beep, n.setBeep)),
+            row(Icons.insights, AppColors.amber, s.t('pref_analytics'), toggle(st.analyticsEnabled, n.setAnalytics)),
+          ]),
+          const SizedBox(height: 18),
+
+          // Local-first privacy badge
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.emerald.withValues(alpha:0.10),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.emerald.withValues(alpha:0.25)),
+            ),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: AppColors.emerald.withValues(alpha:0.2), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.verified_user, color: AppColors.emerald, size: 19),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.t('local_first_badge'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.emerald)),
+                  const SizedBox(height: 2),
+                  Text(s.t('local_first_desc'), style: TextStyle(fontSize: 11, height: 1.35, color: context.muted)),
+                ]),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 18),
+
+          Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: SectionLabel(s.t('privacy_section'))),
+          group([
+            nav(s.t('privacy_policy'), () => info('Privacy Policy',
+                'Quick QR Scanner operates local-first. Camera access is used strictly for live scanning. WiFi passwords and scan history remain stored locally on your device. No account or login is required. Anonymous usage analytics (event names only, never scanned content) can be disabled in Settings.')),
+            nav(s.t('terms_use'), () => info('Terms of Use',
+                'By using Quick QR Scanner by QuickTech IT, you agree to verify scanned URLs before opening them. Premium purchases are processed securely via Google Play Billing or Apple StoreKit.')),
+            nav(s.t('support'), () => launchUrl(Uri.parse('mailto:support@quicktechit.com')), trailing: 'support@quicktechit.com'),
+            row(null, Colors.transparent, s.t('version'), Text('1.0.0 (QuickTech IT)', style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: context.muted))),
+          ]),
+        ],
+      ),
+    );
+  }
+}

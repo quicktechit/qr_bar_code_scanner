@@ -1,0 +1,28 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+import 'core/theme/app_theme.dart';
+import 'features/splash/splash_screen.dart';
+import 'providers/settings_provider.dart';
+
+class QuickQrApp extends ConsumerWidget {
+  const QuickQrApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dark = ref.watch(settingsProvider.select((s) => s.darkMode));
+    final lang = ref.watch(settingsProvider.select((s) => s.lang));
+
+    return MaterialApp(
+      title: 'Quick QR Scanner',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      locale: Locale(lang),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('en'), Locale('bn')],
+      home: const SplashScreen(),
+    );
+  }
+}

@@ -1,0 +1,53 @@
+name: quick_qr_scanner
+description: Quick QR Scanner by QuickTech IT - fast, offline, local-first QR & barcode toolkit.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+
+  hooks_riverpod: ^3.5.0
+  flutter_hooks: ^0.21.4
+
+
+  firebase_core: ^5.2.0
+  firebase_analytics: ^13.1.0
+
+
+  sqflite: ^2.4.6
+  path: ^1.9.1
+
+
+  mobile_scanner: ^7.5.0
+  qr_flutter: ^4.1.0
+  image_picker: ^1.2.4
+
+
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
+  path_provider: ^2.1.6
+  gal: ^3.0.1
+  flutter_contacts: ^2.6.2
+
+
+  google_fonts: ^9.0.0
+  uuid: ^4.6.0
+  material_ui: ^1.12.0
+  flutter_localization: ^1.0.0
+  lottie: ^3.8.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/animations/
