@@ -1,13 +1,6 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 
-/// Firebase Analytics wrapper.
-///
-/// Privacy rules (matches the app's "local-first" promise):
-///  * NEVER send scanned/generated content, URLs, WiFi SSIDs or passwords.
-///  * Only send coarse, non-identifying parameters (type, source, resolution).
-///  * Every call is a safe no-op when Firebase isn't configured or the user
-///    turned analytics off in Settings.
 class AnalyticsService {
   AnalyticsService({required this.available});
 

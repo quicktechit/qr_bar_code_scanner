@@ -8,15 +8,7 @@ import '../models/quick_tech_qr_record.dart';
 
 enum Bucket { scanned, generated }
 
-/// SQLite storage (sqflite). Everything stays on-device (local-first privacy).
-///
-/// Tables
-///   records  (id PK, bucket, type, title, content, created_at, is_favorite, source, format, style)
-///   settings (key PK, value)
-///
-/// [init] opens the DB and loads everything into memory once, so the Riverpod
-/// providers can keep their synchronous `build()`. Writes update the in-memory
-/// cache immediately and are persisted to SQLite asynchronously.
+
 class LocalStore {
   static const _dbName = 'quick_qr.db';
   static const _dbVersion = 1;
@@ -29,7 +21,6 @@ class LocalStore {
   };
   static AppSettings _settings = const AppSettings();
 
-  /// Call once from main() before runApp().
   static Future<void> init() async {
     final path = p.join(await getDatabasesPath(), _dbName);
     _db = await openDatabase(

@@ -38,7 +38,7 @@ class AuthNotifier extends Notifier<AuthState> {
     return const AuthState();
   }
 
-  /// Login is optional: with no stored session the app simply stays local-only.
+
   Future<void> _restore() async {
     final u = await _repo.restore();
     if (u == null) return;

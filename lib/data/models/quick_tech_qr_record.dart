@@ -100,15 +100,23 @@ class QrRecord {
   final String? format; // e.g. EAN-13 for barcodes
   final QrStyle? style; // only for generated codes
 
-  QrRecord copyWith({String? title, bool? isFavorite, QrStyle? style}) => QrRecord(
+  QrRecord copyWith({
+    String? title,
+    DateTime? createdAt,
+    bool? isFavorite,
+    ScanSource? source,
+    String? format,
+    QrStyle? style,
+  }) =>
+      QrRecord(
         id: id,
         type: type,
         title: title ?? this.title,
         content: content,
-        createdAt: createdAt,
+        createdAt: createdAt ?? this.createdAt,
         isFavorite: isFavorite ?? this.isFavorite,
-        source: source,
-        format: format,
+        source: source ?? this.source,
+        format: format ?? this.format,
         style: style ?? this.style,
       );
 
@@ -150,6 +158,7 @@ class AppSettings {
     this.isPro = false,
     this.analyticsEnabled = true,
     this.autoSync = true,
+    this.freeMaxScans = 10,
   });
 
   final bool darkMode;
@@ -159,6 +168,7 @@ class AppSettings {
   final bool isPro;
   final bool analyticsEnabled;
   final bool autoSync; // background cloud sync while signed in
+  final int freeMaxScans;
 
   AppSettings copyWith({
     bool? darkMode,
@@ -168,6 +178,7 @@ class AppSettings {
     bool? isPro,
     bool? analyticsEnabled,
     bool? autoSync,
+    int? freeMaxScans,
   }) =>
       AppSettings(
         darkMode: darkMode ?? this.darkMode,
@@ -177,6 +188,7 @@ class AppSettings {
         isPro: isPro ?? this.isPro,
         analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
         autoSync: autoSync ?? this.autoSync,
+        freeMaxScans: freeMaxScans ?? this.freeMaxScans,
       );
 
   Map<String, dynamic> toJson() => {
@@ -187,6 +199,7 @@ class AppSettings {
         'isPro': isPro,
         'analyticsEnabled': analyticsEnabled,
         'autoSync': autoSync,
+        'freeMaxScans': freeMaxScans,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -197,5 +210,6 @@ class AppSettings {
         isPro: (j['isPro'] as bool?) ?? false,
         analyticsEnabled: (j['analyticsEnabled'] as bool?) ?? true,
         autoSync: (j['autoSync'] as bool?) ?? true,
+        freeMaxScans: (j['freeMaxScans'] as int?) ?? 10,
       );
 }

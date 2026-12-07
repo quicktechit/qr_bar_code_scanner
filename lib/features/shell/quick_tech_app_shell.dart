@@ -3,9 +3,13 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../core/theme/quick_tech_app_theme.dart';
 import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_history_provider.dart';
+import '../../providers/quick_tech_settings_provider.dart';
+import '../../widgets/quick_tech_common.dart';
 import '../create/quick_tech_create_screen.dart';
 import '../history/quick_tech_history_screen.dart';
 import '../home/quick_tech_home_screen.dart';
+import '../premium/quick_tech_premium_sheet.dart';
 import '../scan/quick_tech_scan_screen.dart';
 import '../settings/quick_tech_settings_screen.dart';
 
@@ -126,7 +130,21 @@ class _Dock extends ConsumerWidget {
           Positioned(
             top: -26,
             child: GestureDetector(
-              onTap: () => ref.read(navProvider.notifier).state = AppTab.scan,
+              onTap: () {
+                final settings = ref.read(settingsProvider);
+                final history = ref.read(historyProvider);
+                final totalCount = history.scanned.length + history.generated.length;
+                if (!settings.isPro && totalCount >= settings.freeMaxScans) {
+                  showToast(
+                    context,
+                    'Free limit of ${settings.freeMaxScans} scans reached. Upgrade to Pro for unlimited scans!',
+                    type: ToastType.error,
+                  );
+                  showPremiumSheet(context, ref);
+                } else {
+                  ref.read(navProvider.notifier).state = AppTab.scan;
+                }
+              },
               child: AnimatedScale(
                 scale: tab == AppTab.scan ? 1.06 : 1,
                 duration: const Duration(milliseconds: 200),

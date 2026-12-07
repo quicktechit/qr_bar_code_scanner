@@ -10,7 +10,9 @@ import '../../data/models/quick_tech_qr_record.dart';
 import '../../providers/quick_tech_core_providers.dart';
 import '../../providers/quick_tech_history_provider.dart';
 import '../../providers/quick_tech_qr_style_provider.dart';
+import '../../providers/quick_tech_settings_provider.dart';
 import '../../widgets/quick_tech_common.dart';
+import '../premium/quick_tech_premium_sheet.dart';
 import 'quick_tech_qr_preview_screen.dart';
 
 void openCreateForm(BuildContext context, QrType type) {
@@ -228,6 +230,22 @@ class CreateFormScreen extends HookConsumerWidget {
           title = v('title');
         case QrType.barcode:
           return;
+      }
+
+      final settings = ref.read(settingsProvider);
+      final history = ref.read(historyProvider);
+      final totalCount = history.scanned.length + history.generated.length;
+
+      if (!settings.isPro && totalCount >= settings.freeMaxScans) {
+        if (context.mounted) {
+          showToast(
+            context,
+            'Free limit of ${settings.freeMaxScans} items reached. Upgrade to Pro for unlimited QR creation!',
+            type: ToastType.error,
+          );
+          await showPremiumSheet(context, ref);
+        }
+        return;
       }
 
       final record = QrRecord(

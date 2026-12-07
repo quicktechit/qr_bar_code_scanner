@@ -85,7 +85,21 @@ class HomeScreen extends ConsumerWidget {
                   sub: s.t('hero_scan_sub'),
                   icon: Icons.qr_code_scanner_rounded,
                   colors: const [AppColors.emerald, Color(0xFF0D9488)],
-                  onTap: () => ref.read(navProvider.notifier).state = AppTab.scan,
+                  onTap: () {
+                    final settings = ref.read(settingsProvider);
+                    final history = ref.read(historyProvider);
+                    final totalCount = history.scanned.length + history.generated.length;
+                    if (!settings.isPro && totalCount >= settings.freeMaxScans) {
+                      showToast(
+                        context,
+                        'Free limit of ${settings.freeMaxScans} scans reached. Upgrade to Pro for unlimited scans!',
+                        type: ToastType.error,
+                      );
+                      showPremiumSheet(context, ref);
+                    } else {
+                      ref.read(navProvider.notifier).state = AppTab.scan;
+                    }
+                  },
                 ),
               ),
               const SizedBox(width: 14),

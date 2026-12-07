@@ -4,7 +4,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../models/quick_tech_user.dart';
 
-/// Tokens live in the platform keystore (Android Keystore / iOS Keychain), NOT in SQLite.
 class TokenStore {
   TokenStore([FlutterSecureStorage? s]) : _s = s ?? const FlutterSecureStorage();
   final FlutterSecureStorage _s;

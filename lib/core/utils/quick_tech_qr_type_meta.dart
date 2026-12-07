@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/quick_tech_qr_record.dart';
 
-/// Creator-grid metadata (10 offline QR types) - mirrors QR_TYPES in the prototype.
 class QrTypeMeta {
   const QrTypeMeta(this.type, this.label, this.bn, this.icon, this.c1, this.c2);
   final QrType type;

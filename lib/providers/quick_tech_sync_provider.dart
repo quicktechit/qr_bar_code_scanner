@@ -15,38 +15,44 @@ import 'quick_tech_settings_provider.dart';
 @immutable
 class SyncState {
   const SyncState({this.busy = false, this.error, this.lastSyncedAt});
+
   final bool busy;
   final String? error;
   final DateTime? lastSyncedAt;
 
-  SyncState copyWith({bool? busy, String? error, bool clearError = false, DateTime? lastSyncedAt}) => SyncState(
-        busy: busy ?? this.busy,
-        error: clearError ? null : (error ?? this.error),
-        lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
-      );
+  SyncState copyWith({
+    bool? busy,
+    String? error,
+    bool clearError = false,
+    DateTime? lastSyncedAt,
+  }) => SyncState(
+    busy: busy ?? this.busy,
+    error: clearError ? null : (error ?? this.error),
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+  );
 }
 
-final syncProvider = NotifierProvider<SyncNotifier, SyncState>(SyncNotifier.new);
+final syncProvider = NotifierProvider<SyncNotifier, SyncState>(
+  SyncNotifier.new,
+);
 
-/// Cloud sync for history + preferences. Local-first: the app never waits for it.
-///
-///  * Manual:     [syncNow] (Settings > Sync History Now) - union merge, local wins on conflicts.
-///  * Automatic:  while signed in and Settings.autoSync is on, local changes are pushed in the
-///                background (debounced), deletes are sent immediately, preferences are pushed on change.
-///  * Sign-in:    one silent sync, and cloud preferences (if any) are applied.
-///
-/// Known limitation: a delete made while offline is not retried, so the record can come back on the next sync.
 class SyncNotifier extends Notifier<SyncState> {
   static const _debounce = Duration(seconds: 2);
 
   Timer? _timer;
   bool _settingsDirty = false;
-  final Map<Bucket, Map<String, QrRecord>> _dirty = {for (final b in Bucket.values) b: {}};
-  // What the cloud is known to hold (id -> fingerprint). Prevents echoing pulled records back up.
-  final Map<Bucket, Map<String, String>> _known = {for (final b in Bucket.values) b: {}};
+  final Map<Bucket, Map<String, QrRecord>> _dirty = {
+    for (final b in Bucket.values) b: {},
+  };
+
+  final Map<Bucket, Map<String, String>> _known = {
+    for (final b in Bucket.values) b: {},
+  };
 
   AuthRepository get _repo => ref.read(authProvider.notifier).repo;
-  bool get _enabled => ref.read(authProvider).signedIn && ref.read(settingsProvider).autoSync;
+
+  bool get _enabled =>
+      ref.read(authProvider).signedIn && ref.read(settingsProvider).autoSync;
 
   @override
   SyncState build() {
@@ -83,7 +89,9 @@ class SyncNotifier extends Notifier<SyncState> {
       final before = {for (final r in prev.of(b)) r.id: r};
       final after = {for (final r in next.of(b)) r.id: r};
 
-      final removed = before.keys.where((id) => !after.containsKey(id)).toList();
+      final removed = before.keys
+          .where((id) => !after.containsKey(id))
+          .toList();
       if (removed.length > 5 && after.isEmpty) {
         _quiet(() => _repo.clearRemote(b));
         _known[b]!.clear();
@@ -154,9 +162,10 @@ class SyncNotifier extends Notifier<SyncState> {
     } catch (_) {}
   }
 
-  // ---------------- manual / on sign-in ----------------
-  /// [applyCloudSettings]: true right after sign-in so a new phone picks up the saved preferences.
-  Future<bool> syncNow({bool applyCloudSettings = false, bool silent = false}) async {
+  Future<bool> syncNow({
+    bool applyCloudSettings = false,
+    bool silent = false,
+  }) async {
     if (!ref.read(authProvider).signedIn || state.busy) return false;
     _timer?.cancel();
     state = state.copyWith(busy: true, clearError: true);
@@ -172,7 +181,9 @@ class SyncNotifier extends Notifier<SyncState> {
         final localIds = local.map((r) => r.id).toSet();
         for (final r in await _repo.pull(b)) {
           if (localIds.contains(r.id)) continue;
-          _known[b]![r.id] = _fp(r); // mark as already in the cloud *before* it triggers _onHistory
+          _known[b]![r.id] = _fp(
+            r,
+          ); // mark as already in the cloud *before* it triggers _onHistory
           await hist.add(b, r);
         }
       }

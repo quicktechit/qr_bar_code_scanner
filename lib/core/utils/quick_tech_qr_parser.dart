@@ -79,12 +79,11 @@ class QrParser {
 
   static String? hostOf(String url) => Uri.tryParse(url)?.host;
 
-  /// WIFI:T:WPA;S:name;P:pass;H:true;;  (handles \\; \\: \\\\ escapes)
   static WifiInfo? parseWifi(String raw) {
     if (!raw.toUpperCase().startsWith('WIFI:')) return null;
     final body = raw.substring(5);
 
-    // 1) split on unescaped ';' while un-escaping characters
+
     final segments = <String>[];
     final cur = StringBuffer();
     var escaped = false;
@@ -138,7 +137,6 @@ class QrParser {
     return (v == null || v.isEmpty) ? null : v;
   }
 
-  // ---------------- Payload builders (Create flow) ----------------
 
   static String _wifiEscape(String s) => s.replaceAllMapped(RegExp(r'([\\;,:"])'), (m) => '\\${m[1]}');
 

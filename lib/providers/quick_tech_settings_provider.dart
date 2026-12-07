@@ -51,4 +51,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   /// Called after a successful purchase / restore.
   /// In production, drive this from in_app_purchase entitlements (see README).
   void setPro(bool v) => _update(state.copyWith(isPro: v));
+
+  void setFreeMaxScans(int v) => _update(state.copyWith(freeMaxScans: v));
 }

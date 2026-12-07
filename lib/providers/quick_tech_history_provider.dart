@@ -36,8 +36,23 @@ class HistoryNotifier extends Notifier<HistoryState> {
       );
 
   Future<void> add(Bucket b, QrRecord r) async {
-    state = state.with_(b, [r, ...state.of(b)]);
-    await _store.put(b, r);
+    final current = state.of(b);
+    final existingIndex = current.indexWhere((item) => item.content == r.content && item.type == r.type);
+
+    if (existingIndex != -1) {
+      final existing = current[existingIndex];
+      final updated = existing.copyWith(
+        createdAt: r.createdAt,
+        source: r.source,
+        format: r.format ?? existing.format,
+      );
+      final updatedList = [updated, ...current.where((item) => item.id != existing.id)];
+      state = state.with_(b, updatedList);
+      await _store.put(b, updated);
+    } else {
+      state = state.with_(b, [r, ...current]);
+      await _store.put(b, r);
+    }
   }
 
   Future<void> toggleFavorite(Bucket b, String id) async {

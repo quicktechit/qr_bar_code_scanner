@@ -13,6 +13,7 @@ import '../../providers/quick_tech_core_providers.dart';
 import '../../providers/quick_tech_history_provider.dart';
 import '../../providers/quick_tech_settings_provider.dart';
 import '../../widgets/quick_tech_common.dart';
+import '../premium/quick_tech_premium_sheet.dart';
 import 'quick_tech_scan_result_sheet.dart';
 
 /// Human label for 1-D / non-QR symbologies. Returns null for QR codes.
@@ -75,9 +76,52 @@ class ScanScreen extends HookConsumerWidget {
       return null;
     }, [laser]);
 
+    useEffect(() {
+      final settings = ref.read(settingsProvider);
+      final history = ref.read(historyProvider);
+      final totalCount = history.scanned.length + history.generated.length;
+      if (!settings.isPro && totalCount >= settings.freeMaxScans) {
+        Future.microtask(() async {
+          ref.read(navProvider.notifier).state = AppTab.home;
+          if (context.mounted) {
+            showToast(
+              context,
+              'Free limit of ${settings.freeMaxScans} scans reached. Upgrade to Pro for unlimited scans!',
+              type: ToastType.error,
+            );
+            await showPremiumSheet(context, ref);
+          }
+        });
+      }
+      return null;
+    }, const []);
+
     Future<void> handle(String raw, String? fmt, ScanSource source) async {
       if (busy.value) return;
       busy.value = true;
+
+      final settings = ref.read(settingsProvider);
+      final history = ref.read(historyProvider);
+      final rawContent = raw.trim();
+      final isAlreadyInHistory = history.scanned.any((item) => item.content == rawContent);
+      final totalCount = history.scanned.length + history.generated.length;
+
+      if (!settings.isPro && !isAlreadyInHistory && totalCount >= settings.freeMaxScans) {
+        try {
+          await controller.stop();
+        } catch (_) {}
+        busy.value = false;
+        if (context.mounted) {
+          ref.read(navProvider.notifier).state = AppTab.home;
+          showToast(
+            context,
+            'Free limit of ${settings.freeMaxScans} scans reached. Upgrade to Pro for unlimited scans!',
+            type: ToastType.error,
+          );
+          await showPremiumSheet(context, ref);
+        }
+        return;
+      }
 
       final record = QrParser.parse(raw, barcodeFormat: fmt, source: source);
       scanFeedback(ref.read(settingsProvider));
@@ -102,6 +146,27 @@ class ScanScreen extends HookConsumerWidget {
     Future<void> pickFromGallery() async {
       if (busy.value) return;
       busy.value = true;
+
+      final settings = ref.read(settingsProvider);
+      final history = ref.read(historyProvider);
+      final totalCount = history.scanned.length + history.generated.length;
+
+      if (!settings.isPro && totalCount >= settings.freeMaxScans) {
+        try {
+          await controller.stop();
+        } catch (_) {}
+        busy.value = false;
+        if (context.mounted) {
+          ref.read(navProvider.notifier).state = AppTab.home;
+          showToast(
+            context,
+            'Free limit of ${settings.freeMaxScans} scans reached. Upgrade to Pro for unlimited scans!',
+            type: ToastType.error,
+          );
+          await showPremiumSheet(context, ref);
+        }
+        return;
+      }
 
       try {
         final picker = ImagePicker();

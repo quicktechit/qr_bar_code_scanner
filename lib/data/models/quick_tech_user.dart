@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Signed-in account (cloud features only; the app works fully without one).
 @immutable
 class AppUser {
   const AppUser({required this.id, required this.email, required this.name});

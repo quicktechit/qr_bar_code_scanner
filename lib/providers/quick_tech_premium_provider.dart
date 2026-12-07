@@ -11,31 +11,53 @@ import 'quick_tech_auth_provider.dart';
 import 'quick_tech_core_providers.dart';
 import 'quick_tech_settings_provider.dart';
 
-/// Must match PRODUCTS in the Play Console / App Store Connect and backend .env.
+const kWeeklyProductId = 'quick_qr_pro_weekly';
 const kMonthlyProductId = 'quick_qr_pro_monthly';
 const kLifetimeProductId = 'quick_qr_pro_lifetime';
 
 @immutable
 class PremiumState {
-  const PremiumState({this.busy = false, this.message, this.prices = const {}, this.info = const PremiumInfo()});
+  const PremiumState({
+    this.busy = false,
+    this.loadingPlans = false,
+    this.message,
+    this.prices = const {},
+    this.plans = const [],
+    this.plansResponse,
+    this.info = const PremiumInfo(),
+  });
   final bool busy;
-  final String? message; // last error / info for the UI
-  final Map<String, String> prices; // productId -> localized price from the store
-  final PremiumInfo info; // last server-verified entitlement (plan / expiry)
-  PremiumState copyWith({bool? busy, String? message, bool clearMessage = false, Map<String, String>? prices, PremiumInfo? info}) =>
+  final bool loadingPlans;
+  final String? message;
+  final Map<String, String> prices;
+  final List<PremiumPlan> plans;
+  final PremiumPlansResponse? plansResponse;
+  final PremiumInfo info;
+
+  PremiumState copyWith({
+    bool? busy,
+    bool? loadingPlans,
+    String? message,
+    bool clearMessage = false,
+    Map<String, String>? prices,
+    List<PremiumPlan>? plans,
+    PremiumPlansResponse? plansResponse,
+    PremiumInfo? info,
+  }) =>
       PremiumState(
         busy: busy ?? this.busy,
+        loadingPlans: loadingPlans ?? this.loadingPlans,
         message: clearMessage ? null : (message ?? this.message),
         prices: prices ?? this.prices,
+        plans: plans ?? this.plans,
+        plansResponse: plansResponse ?? this.plansResponse,
         info: info ?? this.info,
       );
 }
 
 final premiumProvider = NotifierProvider<PremiumNotifier, PremiumState>(PremiumNotifier.new);
 
-/// Flow: store purchase (Google Play Billing / StoreKit) -> POST /premium/verify -> backend asks the
-/// store to confirm -> only then `settingsProvider.setPro(true)`. Requires a signed-in account so the
-/// entitlement can be restored on other devices.
+
 class PremiumNotifier extends Notifier<PremiumState> {
   final _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
@@ -45,7 +67,7 @@ class PremiumNotifier extends Notifier<PremiumState> {
   PremiumState build() {
     _sub = _iap.purchaseStream.listen(_onPurchases, onError: (_) {});
     ref.onDispose(() => _sub?.cancel());
-    // Keep the local flag in step with the account: refresh on sign-in, clear on sign-out.
+
     ref.listen<AuthState>(authProvider, (prev, next) {
       if (next.signedIn && prev?.signedIn != true) {
         refresh();
@@ -54,11 +76,39 @@ class PremiumNotifier extends Notifier<PremiumState> {
         state = state.copyWith(info: const PremiumInfo());
       }
     });
-    _loadProducts();
+
+    Future.microtask(() {
+      _loadProducts();
+      fetchPlans();
+    });
+
     return const PremiumState();
   }
 
   String get _platform => Platform.isIOS ? 'apple' : 'google';
+
+  Future<void> fetchPlans() async {
+    state = state.copyWith(loadingPlans: true);
+    try {
+      final res = await ref.read(authProvider.notifier).repo.fetchPremiumPlans();
+      final updatedPrices = Map<String, String>.from(state.prices);
+      for (final p in res.plans) {
+        if (p.formattedPrice.isNotEmpty) {
+          updatedPrices[p.productId] = p.formattedPrice;
+        }
+      }
+      ref.read(settingsProvider.notifier).setFreeMaxScans(res.freeMaxScans);
+      state = state.copyWith(
+        loadingPlans: false,
+        plans: res.plans,
+        plansResponse: res,
+        prices: updatedPrices,
+      );
+    } catch (e) {
+      debugPrint('Fetch premium plans failed: $e');
+      state = state.copyWith(loadingPlans: false);
+    }
+  }
 
   Future<void> _loadProducts() async {
     try {
@@ -66,7 +116,7 @@ class PremiumNotifier extends Notifier<PremiumState> {
         debugPrint('IAP store unavailable on this device');
         return;
       }
-      final res = await _iap.queryProductDetails({kMonthlyProductId, kLifetimeProductId});
+      final res = await _iap.queryProductDetails({kWeeklyProductId, kMonthlyProductId, kLifetimeProductId});
       if (res.notFoundIDs.isNotEmpty) {
         debugPrint('IAP product IDs not found in store: ${res.notFoundIDs}');
       }
@@ -74,7 +124,11 @@ class PremiumNotifier extends Notifier<PremiumState> {
         debugPrint('IAP query error: ${res.error?.message}');
       }
       _products = {for (final p in res.productDetails) p.id: p};
-      state = state.copyWith(prices: {for (final p in res.productDetails) p.id: p.price});
+      final priceMap = Map<String, String>.from(state.prices);
+      for (final p in res.productDetails) {
+        priceMap[p.id] = p.price;
+      }
+      state = state.copyWith(prices: priceMap);
     } catch (e) {
       debugPrint('IAP products failed: $e');
     }
