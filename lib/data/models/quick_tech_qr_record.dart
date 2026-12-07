@@ -149,6 +149,7 @@ class AppSettings {
     this.beep = true,
     this.isPro = false,
     this.analyticsEnabled = true,
+    this.autoSync = true,
   });
 
   final bool darkMode;
@@ -157,6 +158,7 @@ class AppSettings {
   final bool beep;
   final bool isPro;
   final bool analyticsEnabled;
+  final bool autoSync; // background cloud sync while signed in
 
   AppSettings copyWith({
     bool? darkMode,
@@ -165,6 +167,7 @@ class AppSettings {
     bool? beep,
     bool? isPro,
     bool? analyticsEnabled,
+    bool? autoSync,
   }) =>
       AppSettings(
         darkMode: darkMode ?? this.darkMode,
@@ -173,6 +176,7 @@ class AppSettings {
         beep: beep ?? this.beep,
         isPro: isPro ?? this.isPro,
         analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
+        autoSync: autoSync ?? this.autoSync,
       );
 
   Map<String, dynamic> toJson() => {
@@ -182,6 +186,7 @@ class AppSettings {
         'beep': beep,
         'isPro': isPro,
         'analyticsEnabled': analyticsEnabled,
+        'autoSync': autoSync,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -191,5 +196,6 @@ class AppSettings {
         beep: (j['beep'] as bool?) ?? true,
         isPro: (j['isPro'] as bool?) ?? false,
         analyticsEnabled: (j['analyticsEnabled'] as bool?) ?? true,
+        autoSync: (j['autoSync'] as bool?) ?? true,
       );
 }

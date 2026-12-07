@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/quick_tech_app_theme.dart';
 import '../../providers/quick_tech_auth_provider.dart';
 import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_premium_provider.dart';
+import '../../providers/quick_tech_sync_provider.dart';
 import '../auth/quick_tech_auth_screen.dart';
 import '../../providers/quick_tech_settings_provider.dart';
 import '../../widgets/quick_tech_common.dart';
@@ -19,6 +21,8 @@ class SettingsScreen extends ConsumerWidget {
     final st = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
     final auth = ref.watch(authProvider);
+    final sync = ref.watch(syncProvider);
+    final prem = ref.watch(premiumProvider).info;
 
     Widget group(List<Widget> rows) => Container(
           decoration: BoxDecoration(
@@ -106,10 +110,70 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     Future<void> syncNow() async {
-      final ok = await ref.read(authProvider.notifier).syncNow();
+      final ok = await ref.read(syncProvider.notifier).syncNow();
       if (!context.mounted) return;
-      showToast(context, ok ? s.t('synced') : (ref.read(authProvider).error ?? ''),
+      showToast(context, ok ? s.t('synced') : (ref.read(syncProvider).error ?? ''),
           type: ok ? ToastType.success : ToastType.error);
+    }
+
+    Future<void> editName() async {
+      final ctrl = TextEditingController(text: auth.user?.name ?? '');
+      final v = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.t('edit_name')),
+          content: TextField(controller: ctrl, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: s.t('full_name'))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('cancel'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(s.t('save'))),
+          ],
+        ),
+      );
+      ctrl.dispose();
+      if (v == null) return;
+      final ok = await ref.read(authProvider.notifier).updateName(v);
+      if (!context.mounted) return;
+      showToast(context, ok ? s.t('name_updated') : (ref.read(authProvider).error ?? ''), type: ok ? ToastType.success : ToastType.error);
+    }
+
+    Future<void> changePassword() async {
+      final cur = TextEditingController();
+      final nw = TextEditingController();
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.t('change_password')),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: cur, obscureText: true, decoration: InputDecoration(labelText: s.t('current_password'))),
+            const SizedBox(height: 8),
+            TextField(controller: nw, obscureText: true, decoration: InputDecoration(labelText: s.t('new_password'), helperText: s.t('pw_hint'))),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('cancel'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('save'))),
+          ],
+        ),
+      );
+      final c = cur.text, n2 = nw.text;
+      cur.dispose();
+      nw.dispose();
+      if (go != true) return;
+      final ok = await ref.read(authProvider.notifier).changePassword(c, n2);
+      if (!context.mounted) return;
+      showToast(context, ok ? s.t('password_changed') : (ref.read(authProvider).error ?? ''), type: ok ? ToastType.success : ToastType.error);
+    }
+
+    String premiumLabel() {
+      if (!prem.isPremium) return s.t('plan_free');
+      if (prem.plan == 'lifetime') return s.t('plan_lifetime');
+      final d = prem.expiresAt;
+      final until = d == null ? '' : ' ${s.t('renews_on')} ${d.day}/${d.month}/${d.year}';
+      return '${s.t('plan_monthly')}$until';
+    }
+
+    String syncedLabel() {
+      final t = sync.lastSyncedAt;
+      return t == null ? s.t('never') : s.timeAgo(t);
     }
 
     return SafeArea(
@@ -161,17 +225,25 @@ class SettingsScreen extends ConsumerWidget {
           else
             group([
               row(Icons.account_circle, AppColors.indigo, auth.user!.displayName,
-                  Text(auth.user!.email, style: TextStyle(fontSize: 11, color: context.muted))),
+                  Flexible(child: Text(auth.user!.email, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: context.muted))),
+                  onTap: editName),
+              row(Icons.workspace_premium, AppColors.amber, s.t('premium_status'), pill(premiumLabel()),
+                  onTap: () => showPremiumSheet(context, ref)),
+              row(Icons.cloud_sync, AppColors.teal, s.t('auto_sync'), toggle(st.autoSync, n.setAutoSync)),
               row(Icons.sync, AppColors.emerald, s.t('sync_now'),
-                  auth.busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.chevron_right, size: 18, color: context.muted),
-                  onTap: auth.busy ? null : syncNow),
+                  sync.busy
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text('${s.t('last_synced')}: ${syncedLabel()}', style: TextStyle(fontSize: 10.5, color: context.muted)),
+                  onTap: sync.busy ? null : syncNow),
+              nav(s.t('change_password'), changePassword),
               nav(s.t('sign_out'), () => ref.read(authProvider.notifier).logout()),
+              nav(s.t('sign_out_all'), () => ref.read(authProvider.notifier).logoutAll()),
               row(Icons.delete_forever, AppColors.rose, s.t('delete_account'), const SizedBox.shrink(), onTap: auth.busy ? null : confirmDelete),
             ]),
           if (auth.signedIn)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-              child: Text(s.t('wifi_not_synced'), style: TextStyle(fontSize: 10.5, color: context.muted)),
+              child: Text(sync.error ?? s.t('wifi_not_synced'), style: TextStyle(fontSize: 10.5, color: context.muted)),
             ),
           const SizedBox(height: 18),
 

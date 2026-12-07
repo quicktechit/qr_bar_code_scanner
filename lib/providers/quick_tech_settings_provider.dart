@@ -27,6 +27,19 @@ class SettingsNotifier extends Notifier<AppSettings> {
     ref.read(analyticsProvider).setUserProperty('app_language', lang);
   }
 
+  void setAutoSync(bool v) => _update(state.copyWith(autoSync: v));
+
+  /// Preferences restored from the cloud (never touches isPro / autoSync).
+  void applyRemote(Map<String, dynamic> m) {
+    _update(state.copyWith(
+      darkMode: m['darkMode'] as bool?,
+      lang: (m['lang'] as String?) == 'bn' || m['lang'] == 'en' ? m['lang'] as String : null,
+      vibrate: m['vibrate'] as bool?,
+      beep: m['beep'] as bool?,
+      analyticsEnabled: m['analyticsEnabled'] as bool?,
+    ));
+  }
+
   void setVibrate(bool v) => _update(state.copyWith(vibrate: v));
   void setBeep(bool v) => _update(state.copyWith(beep: v));
 

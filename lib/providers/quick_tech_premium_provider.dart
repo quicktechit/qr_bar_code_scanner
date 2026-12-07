@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../core/network/quick_tech_api_client.dart';
+import '../data/models/quick_tech_premium_info.dart';
 import 'quick_tech_auth_provider.dart';
 import 'quick_tech_core_providers.dart';
 import 'quick_tech_settings_provider.dart';
@@ -16,29 +17,25 @@ const kLifetimeProductId = 'quick_qr_pro_lifetime';
 
 @immutable
 class PremiumState {
-  const PremiumState({this.busy = false, this.message, this.prices = const {}});
-
+  const PremiumState({this.busy = false, this.message, this.prices = const {}, this.info = const PremiumInfo()});
   final bool busy;
-  final String? message;
-  final Map<String, String> prices;
-
-  PremiumState copyWith({
-    bool? busy,
-    String? message,
-    bool clearMessage = false,
-    Map<String, String>? prices,
-  }) => PremiumState(
-    busy: busy ?? this.busy,
-    message: clearMessage ? null : (message ?? this.message),
-    prices: prices ?? this.prices,
-  );
+  final String? message; // last error / info for the UI
+  final Map<String, String> prices; // productId -> localized price from the store
+  final PremiumInfo info; // last server-verified entitlement (plan / expiry)
+  PremiumState copyWith({bool? busy, String? message, bool clearMessage = false, Map<String, String>? prices, PremiumInfo? info}) =>
+      PremiumState(
+        busy: busy ?? this.busy,
+        message: clearMessage ? null : (message ?? this.message),
+        prices: prices ?? this.prices,
+        info: info ?? this.info,
+      );
 }
 
-final premiumProvider = NotifierProvider<PremiumNotifier, PremiumState>(
-  PremiumNotifier.new,
-);
+final premiumProvider = NotifierProvider<PremiumNotifier, PremiumState>(PremiumNotifier.new);
 
-
+/// Flow: store purchase (Google Play Billing / StoreKit) -> POST /premium/verify -> backend asks the
+/// store to confirm -> only then `settingsProvider.setPro(true)`. Requires a signed-in account so the
+/// entitlement can be restored on other devices.
 class PremiumNotifier extends Notifier<PremiumState> {
   final _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
@@ -48,12 +45,13 @@ class PremiumNotifier extends Notifier<PremiumState> {
   PremiumState build() {
     _sub = _iap.purchaseStream.listen(_onPurchases, onError: (_) {});
     ref.onDispose(() => _sub?.cancel());
-
+    // Keep the local flag in step with the account: refresh on sign-in, clear on sign-out.
     ref.listen<AuthState>(authProvider, (prev, next) {
       if (next.signedIn && prev?.signedIn != true) {
         refresh();
       } else if (!next.signedIn && prev?.signedIn == true) {
         ref.read(settingsProvider.notifier).setPro(false);
+        state = state.copyWith(info: const PremiumInfo());
       }
     });
     _loadProducts();
@@ -64,15 +62,19 @@ class PremiumNotifier extends Notifier<PremiumState> {
 
   Future<void> _loadProducts() async {
     try {
-      if (!await _iap.isAvailable()) return;
-      final res = await _iap.queryProductDetails({
-        kMonthlyProductId,
-        kLifetimeProductId,
-      });
+      if (!await _iap.isAvailable()) {
+        debugPrint('IAP store unavailable on this device');
+        return;
+      }
+      final res = await _iap.queryProductDetails({kMonthlyProductId, kLifetimeProductId});
+      if (res.notFoundIDs.isNotEmpty) {
+        debugPrint('IAP product IDs not found in store: ${res.notFoundIDs}');
+      }
+      if (res.error != null) {
+        debugPrint('IAP query error: ${res.error?.message}');
+      }
       _products = {for (final p in res.productDetails) p.id: p};
-      state = state.copyWith(
-        prices: {for (final p in res.productDetails) p.id: p.price},
-      );
+      state = state.copyWith(prices: {for (final p in res.productDetails) p.id: p.price});
     } catch (e) {
       debugPrint('IAP products failed: $e');
     }
@@ -80,23 +82,22 @@ class PremiumNotifier extends Notifier<PremiumState> {
 
   /// Start a purchase. Caller must make sure the user is signed in first.
   Future<void> buy(String productId) async {
+    state = state.copyWith(busy: true, clearMessage: true);
+    if (_products.isEmpty || !_products.containsKey(productId)) {
+      await _loadProducts();
+    }
     final p = _products[productId];
     if (p == null) {
       state = state.copyWith(
+        busy: false,
         message: 'Store product not available yet. Try again later.',
       );
       return;
     }
-    state = state.copyWith(busy: true, clearMessage: true);
     try {
-      await _iap.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: p),
-      );
+      await _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: p));
     } catch (e) {
-      state = state.copyWith(
-        busy: false,
-        message: 'Purchase could not be started.',
-      );
+      state = state.copyWith(busy: false, message: 'Purchase could not be started.');
     }
   }
 
@@ -106,10 +107,7 @@ class PremiumNotifier extends Notifier<PremiumState> {
         case PurchaseStatus.pending:
           state = state.copyWith(busy: true);
         case PurchaseStatus.error:
-          state = state.copyWith(
-            busy: false,
-            message: d.error?.message ?? 'Purchase failed',
-          );
+          state = state.copyWith(busy: false, message: d.error?.message ?? 'Purchase failed');
           if (d.pendingCompletePurchase) await _iap.completePurchase(d);
         case PurchaseStatus.canceled:
           state = state.copyWith(busy: false);
@@ -125,37 +123,20 @@ class PremiumNotifier extends Notifier<PremiumState> {
     final auth = ref.read(authProvider);
     if (!auth.signedIn) {
       // Don't complete the purchase: the store will redeliver it after sign-in.
-      state = state.copyWith(
-        busy: false,
-        message: 'Sign in to activate Premium.',
-      );
+      state = state.copyWith(busy: false, message: 'Sign in to activate Premium.');
       return;
     }
     try {
-      final token = _platform == 'apple'
-          ? (d.purchaseID ?? '')
-          : d.verificationData.serverVerificationData;
-      final ok = await ref
+      final token = _platform == 'apple' ? (d.purchaseID ?? '') : d.verificationData.serverVerificationData;
+      final info = await ref
           .read(authProvider.notifier)
           .repo
-          .verifyPurchase(
-            platform: _platform,
-            productId: d.productID,
-            token: token,
-          );
+          .verifyPurchase(platform: _platform, productId: d.productID, token: token);
+      final ok = info.isPremium;
       ref.read(settingsProvider.notifier).setPro(ok);
-      if (ok) {
-        ref
-            .read(analyticsProvider)
-            .proPurchased(
-              plan: d.productID == kLifetimeProductId ? 'lifetime' : 'monthly',
-            );
-      }
+      if (ok) ref.read(analyticsProvider).proPurchased(plan: d.productID == kLifetimeProductId ? 'lifetime' : 'monthly');
       if (d.pendingCompletePurchase) await _iap.completePurchase(d);
-      state = state.copyWith(
-        busy: false,
-        message: ok ? 'premium_active' : null,
-      );
+      state = state.copyWith(busy: false, info: info, message: ok ? 'premium_active' : null);
     } on ApiException catch (e) {
       // 402 = store says not paid / expired; 409 = belongs to another account. Do not unlock.
       state = state.copyWith(busy: false, message: e.message);
@@ -169,11 +150,10 @@ class PremiumNotifier extends Notifier<PremiumState> {
   Future<void> refresh() async {
     if (!ref.read(authProvider).signedIn) return;
     try {
-      final ok = await ref.read(authProvider.notifier).repo.restorePremium();
-      ref.read(settingsProvider.notifier).setPro(ok);
-    } catch (_) {
-      /* offline: keep last known state */
-    }
+      final info = await ref.read(authProvider.notifier).repo.restorePremium();
+      ref.read(settingsProvider.notifier).setPro(info.isPremium);
+      state = state.copyWith(info: info);
+    } catch (_) {/* offline: keep last known state */}
   }
 
   /// "Restore Purchase": ask the store to redeliver past purchases, then re-check with the server.

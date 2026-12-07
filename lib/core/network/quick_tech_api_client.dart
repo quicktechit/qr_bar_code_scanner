@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// Base URL of the Python backend. Override at build time:
 ///   flutter run --dart-define=API_BASE_URL=https://api.example.com/api/v1
 /// (10.0.2.2 is the host machine as seen from the Android emulator.)
-const String kApiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
+const String kApiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://192.168.0.134:8000/api/v1');
 
 class ApiException implements Exception {
   ApiException(this.statusCode, this.message);

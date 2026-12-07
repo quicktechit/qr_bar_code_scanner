@@ -3,15 +3,17 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../core/theme/quick_tech_app_theme.dart';
+import '../../providers/quick_tech_auth_provider.dart';
 import '../../providers/quick_tech_core_providers.dart';
+import '../../providers/quick_tech_premium_provider.dart';
 import '../../providers/quick_tech_settings_provider.dart';
 import '../../widgets/quick_tech_common.dart';
+import '../auth/quick_tech_auth_screen.dart';
 
 /// Pro paywall bottom sheet.
 ///
-/// NOTE: the upgrade button flips the local flag so the prototype flow is testable.
-/// For production wire it to `in_app_purchase` (Google Play Billing / StoreKit) and
-/// call `settingsProvider.notifier.setPro(true)` only after a verified entitlement.
+/// Purchases go through Google Play Billing / StoreKit (`in_app_purchase`) and are verified by the
+/// Python backend (POST /premium/verify). `isPro` is only set after the server confirms the entitlement.
 Future<void> showPremiumSheet(BuildContext context, WidgetRef ref) {
   ref.read(analyticsProvider).paywallViewed();
   return showAppSheet(context, (_) => const _PremiumBody());
@@ -25,6 +27,8 @@ class _PremiumBody extends HookConsumerWidget {
     final s = ref.watch(stringsProvider);
     final isPro = ref.watch(settingsProvider.select((x) => x.isPro));
     final plan = useState('lifetime');
+    final prem = ref.watch(premiumProvider);
+    final signedIn = ref.watch(authProvider.select((a) => a.signedIn));
 
     Widget perk(String text) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -103,24 +107,41 @@ class _PremiumBody extends HookConsumerWidget {
         perk('Custom QR styles, colors & center logos'),
         const SizedBox(height: 10),
         Row(children: [
-          planCard('monthly', 'Monthly', '\$1.99', 'Cancel anytime'),
+          planCard('monthly', 'Monthly', prem.prices[kMonthlyProductId] ?? '\$1.99', 'Cancel anytime'),
           const SizedBox(width: 10),
-          planCard('lifetime', 'Lifetime', '\$9.99', 'Pay once, own forever', best: true),
+          planCard('lifetime', 'Lifetime', prem.prices[kLifetimeProductId] ?? '\$9.99', 'Pay once, own forever', best: true),
         ]),
         const SizedBox(height: 16),
         GradientButton(
-          label: isPro ? 'Pro Already Active' : s.t('upgrade_now'),
-          onPressed: isPro
+          label: isPro ? 'Pro Already Active' : (prem.busy ? '...' : s.t('upgrade_now')),
+          onPressed: isPro || prem.busy
               ? null
-              : () {
-                  ref.read(settingsProvider.notifier).setPro(true);
-                  ref.read(analyticsProvider).proPurchased(plan: plan.value);
-                  Navigator.pop(context);
-                  showToast(context, 'Welcome to Quick QR Pro! Ads removed.');
+              : () async {
+                  // The entitlement is bound to an account, so sign in first (basic features stay login-free).
+                  if (!signedIn) {
+                    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+                    if (ok != true) return;
+                  }
+                  await ref.read(premiumProvider.notifier).buy(
+                        plan.value == 'monthly' ? kMonthlyProductId : kLifetimeProductId,
+                      );
                 },
         ),
+        if (prem.message != null && prem.message != 'premium_active')
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(prem.message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: AppColors.rose)),
+          ),
         TextButton(
-          onPressed: () => showToast(context, 'Checking store entitlements...', type: ToastType.info),
+          onPressed: prem.busy
+              ? null
+              : () async {
+                  if (!signedIn) {
+                    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+                    if (ok != true) return;
+                  }
+                  await ref.read(premiumProvider.notifier).restore();
+                },
           child: Text(s.t('restore_purchase')),
         ),
         Text(
